@@ -1,6 +1,6 @@
 use gpui::*;
 use rf_ui::dialog::{Colors, Dialog, Form};
-use rf_ui::input::{Input, InputState};
+use rf_ui::input::{Input, InputState, Textarea};
 use rf_ui::scrollbar::ScrollbarMode;
 use rf_ui::tokens::{radius, space, typography as ty};
 use rf_ui::v_flex;
@@ -56,12 +56,18 @@ impl Form for Editor {
     fn body(&self, window: &Window, cx: &mut Context<Dialog<Self>>) -> (Div, Colors) {
         let p = self.palette;
         let focused = self.focus_handle(cx).is_focused(window);
-        let height = if self.key == "hd-folder-rules" { rems(7.) } else { rems(2.) };
+        let border = if focused { p.accent } else { p.border };
+        let field = if self.key == "hd-folder-rules" {
+            div().flex_none().rounded(radius::SMALL).border(px(2.)).border_color(border)
+                .child(Textarea::dialog(&self.input, |_, _, _, _| {}, p.content, Some(border)))
+        } else {
+            div().flex_none().child(Input::new(&self.input, |_, _, _, _| {}).appearance(false)
+                .rounded(radius::SMALL).bg(p.content).h(rems(2.)).border(px(2.))
+                .border_color(border))
+        };
         let body = v_flex().gap(space::SM)
             .child(ty::CAPTION.apply(div()).flex_none().text_color(p.secondary).child(self.hint))
-            .child(div().flex_none().child(Input::new(&self.input, |_, _, _, _| {}).appearance(false)
-                .rounded(radius::SMALL).bg(p.content).h(height).border(px(2.))
-                .border_color(if focused { p.accent } else { p.border })));
+            .child(field);
         (body, Colors {
             card: p.card, text: p.text, border: p.border, danger: p.danger,
             normal: [p.card, p.card.blend(p.hover), p.card.blend(p.pressed)],

@@ -132,6 +132,34 @@ impl Downloads {
             vec![json!({ (key): value })]).map(|_| ()), cx);
     }
 
+    pub(crate) fn restart_engine_for_bind(&mut self, cx: &mut Context<Self>) {
+        if self.busy { return; }
+        let Some(client) = self.client.clone() else { return; };
+        let places = self.places.clone();
+        self.revision += 1;
+        let revision = self.revision;
+        self.busy = true;
+        self.error = None;
+        cx.notify();
+        cx.spawn(async move |this, cx| {
+            let result = cx.background_spawn(async move {
+                client.restart(&places)
+            }).await;
+            let _ = this.update(cx, |v, cx| {
+                if v.revision != revision { return; }
+                v.busy = false;
+                match result {
+                    Ok((new_client, state)) => {
+                        v.client = Some(new_client);
+                        v.replace(state, cx);
+                    }
+                    Err(err) => v.error = Some(err),
+                }
+                cx.notify();
+            });
+        }).detach();
+    }
+
     pub(crate) fn set_bind_interface(&mut self, value: String, cx: &mut Context<Self>) {
         if self.busy { return; }
         let Some(client) = self.client.clone() else { return; };
@@ -270,13 +298,15 @@ impl Downloads {
                 })));
         }
         let bind_state = self.state.torrent_bind["state"].as_str().unwrap_or_default();
-        let blocked = !current.is_empty() && bind_state == "blocked";
+        let blocked = self.state.bind_unavailable();
         let note = if current.is_empty() {
             if self.state.torrent_bind["restartNeeded"] == true {
                 "Restart needed to switch back to automatic interface selection.".to_owned()
             } else {
                 String::new()
             }
+        } else if blocked && bind_state != "blocked" {
+            format!("Blocked (fail-closed): network interface '{current}' is currently down.")
         } else {
             match bind_state {
                 "bound" => "Bound: all torrent sockets and tracker requests use this interface.".to_owned(),

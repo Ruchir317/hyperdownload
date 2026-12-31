@@ -313,6 +313,64 @@ fn windows_find_adapter(query: &str) -> crate::Result<WinAdapterInfo> {
     )))
 }
 
+#[cfg(not(windows))]
+pub fn list_interfaces() -> Vec<String> {
+    Vec::new()
+}
+
+#[cfg(windows)]
+pub fn list_interfaces() -> Vec<String> {
+    use windows_sys::Win32::Foundation::{ERROR_BUFFER_OVERFLOW, NO_ERROR};
+    use windows_sys::Win32::NetworkManagement::IpHelper::{
+        GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER, GAA_FLAG_SKIP_MULTICAST,
+        GetAdaptersAddresses, IP_ADAPTER_ADDRESSES_LH,
+    };
+    use windows_sys::Win32::NetworkManagement::Ndis::IfOperStatusUp;
+    use windows_sys::Win32::Networking::WinSock::AF_UNSPEC;
+
+    const IF_TYPE_SOFTWARE_LOOPBACK: u32 = 24;
+
+    let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    let mut size: u32 = 16 * 1024;
+    let mut buffer: Vec<u8> = Vec::new();
+    loop {
+        buffer.resize(size as usize, 0);
+        let ret = unsafe {
+            GetAdaptersAddresses(
+                AF_UNSPEC as u32,
+                flags,
+                std::ptr::null(),
+                buffer.as_mut_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>(),
+                &mut size,
+            )
+        };
+        if ret == NO_ERROR {
+            break;
+        }
+        if ret == ERROR_BUFFER_OVERFLOW && size > 0 {
+            continue;
+        }
+        return Vec::new();
+    }
+
+    let mut names = Vec::new();
+    let mut ptr = buffer.as_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
+    while !ptr.is_null() {
+        let adapter = unsafe { &*ptr };
+        if adapter.OperStatus == IfOperStatusUp && adapter.IfType != IF_TYPE_SOFTWARE_LOOPBACK {
+            let friendly_name = wide_ptr_to_string(adapter.FriendlyName);
+            let trimmed = friendly_name.trim();
+            if !trimmed.is_empty() {
+                names.push(trimmed.to_owned());
+            }
+        }
+        ptr = adapter.Next;
+    }
+    names.sort_unstable();
+    names.dedup();
+    names
+}
+
 impl FromStr for BindDevice {
     type Err = crate::Error;
 

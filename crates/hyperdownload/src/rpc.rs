@@ -388,11 +388,16 @@ async fn call_method(hub: &Arc<Hub>, method: &str, params: &[Value]) -> Result<V
         }
         "hd.state" => {
             // Player discovery may touch network shares on PATH.
-            let (disk, players) = tokio::join!(hub.download_disk(), tokio::task::spawn_blocking(crate::players::players));
+            let (disk, players, interfaces) = tokio::join!(
+                hub.download_disk(),
+                tokio::task::spawn_blocking(crate::players::players),
+                tokio::task::spawn_blocking(hd_torrent::engine::Engine::list_interfaces),
+            );
             let options = hub.options.export(global_options(hub.seeding.defaults(), &hub.downloads));
             let mut snapshot = state(downloads(hub, true), options, disk);
             snapshot["version"] = json!(env!("CARGO_PKG_VERSION"));
             snapshot["players"] = json!(players.unwrap_or_default());
+            snapshot["interfaces"] = json!(interfaces.unwrap_or_default());
             snapshot["torrentBind"] = json!(hub.torrent.bind_status());
             Ok(snapshot)
         }

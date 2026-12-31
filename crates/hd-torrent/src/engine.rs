@@ -875,6 +875,11 @@ impl Engine {
         self.bind_status.read().unwrap().clone()
     }
 
+    /// Active non-loopback network interface names available for torrent binding.
+    pub fn list_interfaces() -> Vec<String> {
+        librqbit_dualstack_sockets::list_interfaces()
+    }
+
     /// Returns an error message when torrents must not run due to interface-binding state.
     pub fn bind_blocked_message(&self) -> Option<String> {
         let status = self.bind_status.read().unwrap();

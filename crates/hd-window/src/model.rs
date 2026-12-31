@@ -242,6 +242,7 @@ impl Row {
 pub struct Snapshot {
     pub options: Value,
     pub players: Value,
+    pub interfaces: Vec<String>,
     pub torrent_bind: Value,
     pub version: String,
     pub browser: String,
@@ -269,6 +270,8 @@ impl Snapshot {
         Ok(Self {
             options: v["options"].clone(),
             players: v["players"].clone(),
+            interfaces: v["interfaces"].as_array().into_iter().flatten()
+                .filter_map(|s| s.as_str().map(str::to_owned)).collect(),
             torrent_bind: v["torrentBind"].clone(),
             version: v["version"].as_str().unwrap_or("Unknown").to_owned(),
             browser: String::new(),

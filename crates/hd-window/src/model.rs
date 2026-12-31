@@ -289,6 +289,32 @@ impl Snapshot {
         })
     }
 
+    pub fn bind_iface(&self) -> &str {
+        self.options["hd-torrent-bind-interface"].as_str().unwrap_or_default().trim()
+    }
+
+    pub fn bind_iface_up(&self) -> bool {
+        let iface = self.bind_iface();
+        !iface.is_empty() && self.interfaces.iter().any(|s| s.eq_ignore_ascii_case(iface))
+    }
+
+    pub fn bind_unavailable(&self) -> bool {
+        if self.bind_iface().is_empty() {
+            return false;
+        }
+        if self.torrent_bind["state"] == "blocked" {
+            return true;
+        }
+        #[cfg(windows)]
+        {
+            !self.bind_iface_up()
+        }
+        #[cfg(not(windows))]
+        {
+            false
+        }
+    }
+
     pub fn visible(&self, filter: Filter, query: &str, sort: Sort) -> Vec<usize> {
         let query = query.trim().to_lowercase();
         let mut indices: Vec<_> = self.rows.iter().enumerate()

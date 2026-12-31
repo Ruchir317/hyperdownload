@@ -390,9 +390,9 @@ impl Downloads {
                     .child(action(I::X, "Dismiss link", p).on_click(cx.listener(|v, _, _, cx| { v.banner = None; cx.notify(); })))
             }))
             .when(!self.loading && self.offline.is_none()
-                && self.state.torrent_bind["state"] == "blocked"
+                && self.state.bind_unavailable()
                 && self.state.options["hd-torrent-bind-ignore-prompt"] != "true", |d| {
-                let iface = self.state.torrent_bind["interface"].as_str().unwrap_or_default().to_owned();
+                let iface = self.state.bind_iface().to_owned();
                 d.child(h_flex().flex_none().gap(space::SM).px(space::MD).py(space::XS).bg(p.card)
                     .child(div().flex_1().truncate().child(format!("Torrents blocked: network interface '{iface}' is unavailable.")))
                     .child(button("bind-auto", "Switch to Automatic", p).px(space::SM).h(rems(2.)).text_color(p.accent).child("Switch to Automatic")

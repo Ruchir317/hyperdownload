@@ -509,7 +509,7 @@ impl Downloads {
     }
 
     pub fn export_links(&mut self, cx: &mut Context<Self>) {
-        let text = crate::detail::model::export_links(self.export_rows());
+        let text = crate::detail::export_links(self.export_rows());
         if text.is_empty() { return; }
         let dir = self.state.options["dir"].as_str().filter(|s| !s.is_empty())
             .map(PathBuf::from).unwrap_or_else(|| self.places.downloads.clone());

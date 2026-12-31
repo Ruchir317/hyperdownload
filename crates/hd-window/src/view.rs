@@ -262,8 +262,8 @@ impl Downloads {
             actions = actions.child(action(I::FolderOpen, "Show in folder", p)
                 .on_click(cx.listener(move |v, _, _, cx| { cx.stop_propagation(); v.open(ix, true, cx); })));
         }
-        if crate::detail::model::can_redownload(r) {
-            let link = crate::detail::model::link(r);
+        if crate::detail::can_redownload(r) {
+            let link = crate::detail::link(r);
             actions = actions.child(action(I::RotateCw, "Download again", p)
                 .on_click(cx.listener(move |v, _, window, cx| {
                     cx.stop_propagation();

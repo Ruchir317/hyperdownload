@@ -7,7 +7,7 @@ const OPEN: &str = "hd-open-windows-links";
 const OFFER: &str = "hd-offer-clipboard";
 const SLOW: &str = "hd-slow-mode";
 const START: &str = "hd-start-with-windows";
-const SWITCHES: [(&str, bool); 18] = [
+const SWITCHES: [(&str, bool); 19] = [
     (OPEN, true), (OFFER, false), (SLOW, false),
     ("hd-notify-started", true), ("hd-notify-finished", true),
     ("hd-notify-torrents-only", false), ("hd-show-tray", false),
@@ -16,6 +16,7 @@ const SWITCHES: [(&str, bool); 18] = [
     ("hd-directlook", false), ("hd-video-sites", false),
     ("enable-dht", true), ("bt-enable-lpd", true),
     ("hd-bt-listen", true), ("hd-enable-upnp", true),
+    ("hd-torrent-bind-ignore-prompt", false),
 ];
 const PORT: &str = "listen-port";
 const SPLIT: &str = "split";

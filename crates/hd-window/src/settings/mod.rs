@@ -126,12 +126,12 @@ impl Downloads {
         cx.notify();
     }
 
-    fn save_setting(&mut self, key: &'static str, value: String, cx: &mut Context<Self>) {
+    pub(crate) fn save_setting(&mut self, key: &'static str, value: String, cx: &mut Context<Self>) {
         self.run_change(move |client| client.rpc("aria2.changeGlobalOption",
             vec![json!({ (key): value })]).map(|_| ()), cx);
     }
 
-    fn set_bind_interface(&mut self, value: String, cx: &mut Context<Self>) {
+    pub(crate) fn set_bind_interface(&mut self, value: String, cx: &mut Context<Self>) {
         if self.busy { return; }
         let Some(client) = self.client.clone() else { return; };
         let places = self.places.clone();
@@ -142,7 +142,10 @@ impl Downloads {
         cx.notify();
         cx.spawn(async move |this, cx| {
             let result = cx.background_spawn(async move {
-                client.rpc("aria2.changeGlobalOption", vec![json!({ "hd-torrent-bind-interface": value })])?;
+                client.rpc("aria2.changeGlobalOption", vec![json!({
+                    "hd-torrent-bind-interface": value,
+                    "hd-torrent-bind-ignore-prompt": "false"
+                })])?;
                 client.restart(&places)
             }).await;
             let _ = this.update(cx, |v, cx| {

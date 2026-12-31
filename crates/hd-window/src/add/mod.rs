@@ -117,6 +117,7 @@ impl Sheet {
             input.set_value(text, window, cx);
             input
         });
+        let default_folder = dir.clone();
         let folder = cx.new(|cx| {
             let mut input = InputState::new(window, cx).placeholder("Download folder");
             input.set_context_menu_enabled(false);
@@ -139,7 +140,7 @@ impl Sheet {
         let mut sheet = Self {
             owner, client: None, links, folder, existing, entries: vec![], seq: 0,
             limited, start: if limited { Start::Queue } else { Start::Now }, by_kind: false,
-            ask_files: true, default_folder: dir.clone(), has_rules: false, free: None, disk_due: Instant::now(),
+            ask_files: true, default_folder, has_rules: false, free: None, disk_due: Instant::now(),
             checking_disk: false, changed: Instant::now(), busy: false, message: None,
             scope: cx.focus_handle(), first, browse_focus: cx.focus_handle().tab_stop(true), submit_focus: cx.focus_handle().tab_stop(true),
             scroll: ScrollHandle::new(), opened: Instant::now(),

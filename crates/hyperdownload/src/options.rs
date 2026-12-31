@@ -86,7 +86,8 @@ pub fn match_folder_rule(rules: &[FolderRule], url: &str, filename: Option<&str>
     }
     None
 }
-const TEXT: [(&str, &str); 2] = [("hd-player", "built-in"), ("hd-subtitle-language", "tr")];
+const BIND_INTERFACE: &str = "hd-torrent-bind-interface";
+const TEXT: [(&str, &str); 3] = [("hd-player", "built-in"), ("hd-subtitle-language", "tr"), (BIND_INTERFACE, "")];
 const COUNT: &str = "max-concurrent-downloads";
 const RATES: [(&str, u32); 4] = [
     ("max-overall-download-limit", 0), ("max-overall-upload-limit", 0),
@@ -190,6 +191,14 @@ impl Options {
         match_folder_rule(&rules, url, filename)
     }
 
+    pub fn bind_interface(&self) -> Option<String> {
+        self.0.lock().unwrap()[BIND_INTERFACE]
+            .as_str()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(str::to_owned)
+    }
+
     pub fn apply(&self, engine: &hd_torrent::engine::Engine, seeding: &hd_torrent::seeding::Seeding) {
         let v = self.0.lock().unwrap();
         engine.apply_preferences(boolean(&v["hd-ask-files"]).unwrap_or(true),
@@ -279,6 +288,13 @@ impl Options {
             let text = value.as_str().ok_or("Folder rules must be text.")?.trim();
             parse_folder_rules(text)?;
             next[FOLDER_RULES] = json!(text);
+        }
+        if let Some(value) = changes.get(BIND_INTERFACE) {
+            let iface = value.as_str().ok_or("Enter a network interface name or leave blank for automatic.")?.trim();
+            if iface.contains('\0') {
+                return Err("Network interface name cannot contain NUL characters.".into());
+            }
+            next[BIND_INTERFACE] = json!(iface);
         }
         let mut seed = changes.clone();
         if seed.get("seed-time").is_some_and(|v| v.is_null() || v == "") {
@@ -457,5 +473,31 @@ mod tests {
         assert_eq!(reloaded.match_folder_rule("https://github.com/a/b.zip", Some("b.zip")), Some(code_dir));
         reloaded.change(base.path(), &json!({ FOLDER_RULES: "" })).unwrap();
         assert_eq!(reloaded.match_folder_rule("https://github.com/a/b.zip", Some("b.zip")), None);
+    }
+
+    #[test]
+    fn bind_interface_defaults_empty_persists_and_rejects_invalid() {
+        let dir = tempfile::tempdir().unwrap();
+        let options = Options::read(dir.path());
+        assert_eq!(options.bind_interface(), None);
+        assert_eq!(options.export(json!({}))[BIND_INTERFACE], "");
+
+        options
+            .change(dir.path(), &json!({ "hd-torrent-bind-interface": "  WireGuard  " }))
+            .unwrap();
+        let restored = Options::read(dir.path());
+        assert_eq!(restored.bind_interface().as_deref(), Some("WireGuard"));
+        assert_eq!(restored.export(json!({}))[BIND_INTERFACE], "WireGuard");
+
+        let file = dir.path().join("options.json");
+        let before = std::fs::read(&file).unwrap();
+        assert!(restored.change(dir.path(), &json!({ "hd-torrent-bind-interface": 123 })).is_err());
+        assert!(restored.change(dir.path(), &json!({ "hd-torrent-bind-interface": "bad\0if" })).is_err());
+        assert_eq!(std::fs::read(&file).unwrap(), before);
+
+        restored
+            .change(dir.path(), &json!({ "hd-torrent-bind-interface": "   " }))
+            .unwrap();
+        assert_eq!(Options::read(dir.path()).bind_interface(), None);
     }
 }

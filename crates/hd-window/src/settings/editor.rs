@@ -40,6 +40,8 @@ fn validate(key: &str, value: &str) -> std::result::Result<(), &'static str> {
             }
             Ok(())
         }
+        "hd-torrent-bind-interface" if value.contains('\0') =>
+            Err("Interface name cannot contain NUL characters."),
         _ => Ok(()),
     }
 }
@@ -119,6 +121,7 @@ mod tests {
             ("listen-port", "65535", "0"), ("split", "0", "17"), ("hd-subtitle-language", "tr", "123"),
             ("hd-folder-rules", "# comment\ngithub.com => C:\\Code", "github.com"),
             ("hd-folder-rules", "", "github.com => "),
+            ("hd-torrent-bind-interface", "Ethernet", "bad\0if"),
         ] {
             assert!(validate(key, valid).is_ok());
             assert!(validate(key, invalid).is_err());

@@ -41,7 +41,7 @@ pub struct Downloads {
     pub offline: Option<String>,
     pub error: Option<String>,
     pub busy: bool,
-    revision: u64,
+    pub(crate) revision: u64,
     pub dialog: Option<AnyView>,
     pub filter: Filter,
     sorts: HashMap<Filter, Sort>,
@@ -206,7 +206,7 @@ impl Downloads {
         self.rebuild(true, cx);
     }
 
-    fn replace(&mut self, state: Snapshot, cx: &mut Context<Self>) {
+    pub(crate) fn replace(&mut self, state: Snapshot, cx: &mut Context<Self>) {
         self.history.record(&state.rows, std::time::Instant::now());
         if state != self.state {
             let moved = self.state.rows.iter().zip(&state.rows).any(|(a, b)| a.gid == b.gid && a.position != b.position);
